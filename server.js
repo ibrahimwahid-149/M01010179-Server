@@ -33,6 +33,12 @@ app.get("/lessons", async function(request, response) {
     response.send(results);
 });
 
+app.get("/altlessons", async function(request, response) {
+    let collection = await db.collection("Lessons");
+    let results = await collection.find({ space: { $gte: 1 } }).toArray();
+    response.send(results);
+});
+
 app.put("/lessons/:_id", async function(request, response) {
     let body = request.body;
     let collection = db.collection("Lessons");
