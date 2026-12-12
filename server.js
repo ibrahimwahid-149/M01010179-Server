@@ -65,6 +65,26 @@ app.post("/orders", async function(request, response) {
     });
 });
 
+app.post("/altorders", async function(request, response) {
+    let order = request.body;
+    let collection = db.collection("Orders");
+
+    let existingOrder = await collection.findOne({ phone: order.phone });
+
+    if (existingOrder == null) {
+        let result = await collection.insertOne(order);
+
+        response.json({
+            message: "Order saved successfully!",
+            orderID: result.insertedId
+        });
+    } else {
+        response.status(409).json({
+            message: "An order with this telephone number already exists."
+        });
+    }
+});
+
 app.use(function(request, response) {
     response.status(404).send("Page not found!");
 });
