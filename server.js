@@ -39,6 +39,41 @@ app.get("/altlessons", async function(request, response) {
     response.send(results);
 });
 
+
+app.get("/search", async function(request, response) {
+    let keyword = request.query.keyword;
+
+    let collection = db.collection("Lessons");
+
+    let results = await collection.find({
+        $or: [
+            { subject: { $regex: keyword, $options: "i" } },
+            { location: { $regex: keyword, $options: "i" } },
+            {
+                $expr: {
+                    $regexMatch: {
+                        input: { $toString: "$price" },
+                        regex: keyword,
+                        options: "i"
+                    }
+                }
+            },
+            {
+                $expr: {
+                    $regexMatch: {
+                        input: { $toString: "$space" },
+                        regex: keyword,
+                        options: "i"
+                    }
+                }
+            }
+        ]
+    }).toArray();
+
+    response.send(results);
+});
+
+
 app.put("/lessons/:_id", async function(request, response) {
     let body = request.body;
     let collection = db.collection("Lessons");
