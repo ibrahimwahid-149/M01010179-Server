@@ -60,6 +60,7 @@ app.post("/orders", async function(request, response) {
     let collection = db.collection("Orders");
     let result = await collection.insertOne(order);
     response.json({
+        acknowledged: result.acknowledged,
         message: "Order saved successfully!",
         orderID: result.insertedId
     });
