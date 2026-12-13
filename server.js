@@ -86,6 +86,16 @@ app.post("/altorders", async function(request, response) {
     }
 });
 
+app.delete("/orders/:id", async function (req, res) {
+    const query = { _id: new ObjectId(req.params.id) };
+    const collection = db.collection("Orders");
+
+    let result = await collection.deleteOne(query);
+
+    console.log(result);
+    res.status(200).send(result);
+});
+
 app.use(function(request, response) {
     response.status(404).send("Page not found!");
 });
