@@ -134,6 +134,21 @@ app.post("/orders", async function(request, response) {
     });
 });
 
+
+app.get("/enrolment/:lessonid", async function(request, response) {
+    let lessonId = parseInt(request.params.lessonid);
+    let collection = db.collection("Orders");
+    let results = await collection.aggregate([
+        { $unwind: "$lessons" },
+        { $match: { lessons: lessonId } },
+        { $count: "enrolment" }
+    ]).toArray();
+
+    let enrolment = results.length > 0 ? results[0].enrolment : 0;
+    response.json({ enrolment: enrolment });
+});
+
+
 app.post("/altorders", async function(request, response) {
     let order = request.body;
     let collection = db.collection("Orders");
