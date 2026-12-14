@@ -3,19 +3,22 @@ var app = express();
 var cors = require("cors");
 var path = require("path");
 
+// Loads environment variables from the config file
 require("dotenv").config({ path: "./config.env" });
 
 const { MongoClient, ObjectId } = require("mongodb");
 
+// Builds the MongoDB connection URL using environment variables
 const uri = process.env.MONGODB_PREFIX +
     process.env.MONGODB_USERNAME + ":" +
     process.env.MONGODB_PASSWORD +
     process.env.MONGODB_URL;
 
+// Connects to the MongoDB database
 const client = new MongoClient(uri);
-
 const db = client.db("Coursework");
 
+// Allow frontend requests and read JSON data
 app.use(cors());
 app.use(express.json());
 
@@ -27,6 +30,7 @@ app.use(function(request, response, next) {
     next();
 });
 
+// GET route: Retrieves all lessons from the database
 app.get("/lessons", async function(request, response) {
     let collection = await db.collection("Lessons");
     let results = await collection.find({}).toArray();
@@ -39,7 +43,7 @@ app.get("/altlessons", async function(request, response) {
     response.send(results);
 });
 
-
+// GET route: Searches lessons by subject, location, price or available spaces
 app.get("/search", async function(request, response) {
     let keyword = request.query.keyword;
 
@@ -59,6 +63,7 @@ app.get("/search", async function(request, response) {
                 }
             },
             {
+                // Converts the price into text
                 $expr: {
                     $regexMatch: {
                         input: { $toString: "$space" },
@@ -73,6 +78,7 @@ app.get("/search", async function(request, response) {
     response.send(results);
 });
 
+// GET route: Retrieves all teachers or searches by first or last name
 app.get("/teachers", async function(request, response) {
     let keyword = String(request.query.keyword || "");
     let collection = db.collection("Teachers");
@@ -91,12 +97,14 @@ app.get("/teachers", async function(request, response) {
     response.send(results);
 });
 
+// GET route: Finds a teacher and retrieves the lessons assigned to them
 app.get("/teachers/:id/lessons", async function(request, response) {
     let teacherCollection = db.collection("Teachers");
     let lessonCollection = db.collection("Lessons");
     let teacher = await teacherCollection.findOne({
         _id: new ObjectId(request.params.id)
     });
+    // Returns an error if the requested teacher does not exist
     if (teacher == null) {
         return response.status(404).send("Teacher not found!");
     }
@@ -107,11 +115,13 @@ app.get("/teachers/:id/lessons", async function(request, response) {
     response.send(results);
 });
 
+// PUT route: Updates lesson information, including available spaces
 app.put("/lessons/:_id", async function(request, response) {
     let body = request.body;
     let collection = db.collection("Lessons");
     let tempid = request.params._id;
 
+    // Finds the lesson using its MongoDB ObjectId
     const query = { _id: new ObjectId(tempid) };
     const updates = {
         $set: body
@@ -123,6 +133,7 @@ app.put("/lessons/:_id", async function(request, response) {
     console.log(result);
 });
 
+// POST route: Saves a customer's order in the Orders collection
 app.post("/orders", async function(request, response) {
     let order = request.body;
     let collection = db.collection("Orders");
@@ -134,7 +145,7 @@ app.post("/orders", async function(request, response) {
     });
 });
 
-
+// GET route: Counts how many times a lesson has been ordered
 app.get("/enrolment/:lessonid", async function(request, response) {
     let lessonId = parseInt(request.params.lessonid);
     let collection = db.collection("Orders");
@@ -144,11 +155,12 @@ app.get("/enrolment/:lessonid", async function(request, response) {
         { $count: "enrolment" }
     ]).toArray();
 
+    // Returns zero if the lesson has not been ordered
     let enrolment = results.length > 0 ? results[0].enrolment : 0;
     response.json({ enrolment: enrolment });
 });
 
-
+// Alternative POST route: Prevents orders using an existing phone number
 app.post("/altorders", async function(request, response) {
     let order = request.body;
     let collection = db.collection("Orders");
@@ -169,6 +181,7 @@ app.post("/altorders", async function(request, response) {
     }
 });
 
+// DELETE route: Deletes an order using its MongoDB ObjectId
 app.delete("/orders/:id", async function (req, res) {
     const query = { _id: new ObjectId(req.params.id) };
     const collection = db.collection("Orders");
@@ -179,10 +192,12 @@ app.delete("/orders/:id", async function (req, res) {
     res.status(200).send(result);
 });
 
+// Handles requests to routes that do not exist
 app.use(function(request, response) {
     response.status(404).send("Page not found!");
 });
 
+// Starts the server using the available port
 const port = process.env.PORT || 3000;
 
 app.listen(port, function() {
