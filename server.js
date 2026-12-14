@@ -73,6 +73,39 @@ app.get("/search", async function(request, response) {
     response.send(results);
 });
 
+app.get("/teachers", async function(request, response) {
+    let keyword = String(request.query.keyword || "");
+    let collection = db.collection("Teachers");
+    let results;
+
+    if (keyword.trim() === "") {
+        results = await collection.find({}).toArray();
+    } else {
+        results = await collection.find({
+            $or: [
+                { firstName: { $regex: keyword, $options: "i" } },
+                { lastName: { $regex: keyword, $options: "i" } }
+            ]
+        }).toArray();
+    }
+    response.send(results);
+});
+
+app.get("/teachers/:id/lessons", async function(request, response) {
+    let teacherCollection = db.collection("Teachers");
+    let lessonCollection = db.collection("Lessons");
+    let teacher = await teacherCollection.findOne({
+        _id: new ObjectId(request.params.id)
+    });
+    if (teacher == null) {
+        return response.status(404).send("Teacher not found!");
+    }
+    let results = await lessonCollection.find({
+        id: { $in: teacher.lessonIds }
+    }).toArray();
+
+    response.send(results);
+});
 
 app.put("/lessons/:_id", async function(request, response) {
     let body = request.body;
